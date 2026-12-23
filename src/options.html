@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bookmark Rules</title>
+  <link rel="icon" href="../icons/icon-32.png">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <header>
+    <div class="title-row">
+      <div>
+        <h1>Bookmark Rules</h1>
+        <p class="lede">Choose how bookmarks open. A rule on a folder applies to everything inside it, unless a link has its own rule.</p>
+      </div>
+      <div class="header-actions">
+        <span id="saved" class="saved" role="status" aria-live="polite"></span>
+        <button type="button" id="export-all" class="secondary" title="Download groups, bookmark rules and site rules as one file to share">Download all</button>
+        <button type="button" id="import-all" class="secondary" title="Replace everything with a file someone shared">Import file…</button>
+        <input type="file" id="import-all-file" accept=".json,application/json" hidden>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="card" data-card="bookmarks" aria-labelledby="bookmarks-heading">
+      <div class="card-head">
+        <h2 id="bookmarks-heading">
+          <button type="button" class="card-toggle" aria-expanded="true" aria-controls="bookmarks-body"><span class="chev" aria-hidden="true">▸</span>Bookmark rules</button>
+        </h2>
+        <div class="view-switch" role="group" aria-label="Bookmark rules view">
+          <button type="button" data-view="visual" aria-pressed="true">Visual</button>
+          <button type="button" data-view="json" aria-pressed="false">JSON</button>
+        </div>
+      </div>
+      <div class="card-body" id="bookmarks-body">
+        <div data-pane="visual">
+          <p class="hint">Pick a rule for a folder or a single link.</p>
+          <div id="tree" class="tree"></div>
+        </div>
+        <div data-pane="json" hidden>
+          <p class="hint">A list of rules. Folders are matched by name path, e.g. <code>["Work", "Projects"]</code>, in any root folder. Links are matched by URL. <code>action</code> is <code>group</code>, <code>tab</code>, <code>window</code> or <code>none</code>. A group name that doesn't exist yet is created when you apply.</p>
+          <div id="bookmarks-json"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" data-card="sites" aria-labelledby="sites-heading">
+      <div class="card-head">
+        <h2 id="sites-heading">
+          <button type="button" class="card-toggle" aria-expanded="true" aria-controls="sites-body"><span class="chev" aria-hidden="true">▸</span>Site rules</button>
+        </h2>
+        <div class="view-switch" role="group" aria-label="Site rules view">
+          <button type="button" data-view="visual" aria-pressed="true">Visual</button>
+          <button type="button" data-view="json" aria-pressed="false">JSON</button>
+        </div>
+      </div>
+      <div class="card-body" id="sites-body">
+        <div data-pane="visual">
+          <p class="hint">Groups any tab whose address matches, however it was opened. Bookmark site rules are added automatically and inherit their bookmark rules if applied.</p>
+          <p class="hint">Use <code>*</code> as a wildcard, e.g. <code>*.rest-of-url.com</code> or <code>url-*</code>. A pattern with <code>/</code> matches addresses that start with it.</p>
+          <p class="hint">Bookmark rules have priority over site rules.</p>
+          <div id="site-list" class="site-list"></div>
+          <div class="actions">
+            <button type="button" id="add-site">Add site rule</button>
+          </div>
+
+          <div class="subsection">
+            <button type="button" id="bsites-toggle" class="disclosure" aria-expanded="false" aria-controls="bsites-panel"><span class="chev" aria-hidden="true">▸</span>From your bookmarks <span id="bsites-count" class="count"></span></button>
+            <div id="bsites-panel" class="subsection-panel" hidden>
+              <p class="hint">A bookmark with a group rule also groups the rest of its site, so deep links to the same app join the same group. This list follows your bookmarks by itself. Switch a site off if it's shared, e.g. a wiki link inside an environment folder.</p>
+              <p class="hint">Manually added site rules have priority over auto-generated site rules.</p>
+              <div class="sort-row">
+                <span id="bsites-sort-label">Sort by</span>
+                <div class="sort-switch" role="group" aria-labelledby="bsites-sort-label">
+                  <button type="button" data-sort="url" aria-pressed="true">URL</button>
+                  <button type="button" data-sort="rule" aria-pressed="false">Rule</button>
+                </div>
+              </div>
+              <div id="bookmark-sites" class="site-list"></div>
+            </div>
+          </div>
+        </div>
+        <div data-pane="json" hidden>
+          <p class="hint">A list of <code>{ "pattern": "…", "group": "…" }</code>, checked top to bottom. A group name that doesn't exist yet is created when you apply. Sites from your bookmarks aren't listed here: switch them on or off in Visual.</p>
+          <div id="sites-json"></div>
+        </div>
+
+        <div class="checker">
+          <button type="button" id="checker-toggle" class="disclosure" aria-expanded="false" aria-controls="checker-panel"><span class="chev" aria-hidden="true">▸</span>Check an address</button>
+          <div id="checker-panel" class="checker-panel" hidden>
+            <label class="tester">
+              <span>Paste a URL to see which rule applies, bookmark or site.</span>
+              <input type="url" id="test-url" placeholder="https://mail.example.com/inbox" autocomplete="off" spellcheck="false">
+            </label>
+            <output id="test-result" for="test-url" class="test-result"></output>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" data-card="groups" aria-labelledby="groups-heading">
+      <div class="card-head">
+        <h2 id="groups-heading">
+          <button type="button" class="card-toggle" aria-expanded="true" aria-controls="groups-body"><span class="chev" aria-hidden="true">▸</span>Group manager</button>
+        </h2>
+      </div>
+      <div class="card-body" id="groups-body">
+        <p class="hint">Named, coloured tab groups. A tab opened by an "Open in group" rule joins the group with this name in its window, or starts one.</p>
+        <div id="group-list" class="group-list"></div>
+        <div class="actions">
+          <button type="button" id="add-group">Add group</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>

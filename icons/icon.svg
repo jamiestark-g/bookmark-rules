@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <!-- Source design for icons/icon-*.png. dev/make-icons.py draws the same shapes. -->
+  <rect x="8" y="8" width="112" height="112" rx="26" fill="#1a73e8"/>
+  <path d="M38 22H90V106L64 86L38 106Z" fill="#ffffff"/>
+  <rect x="48" y="36" width="32" height="10" rx="5" fill="#1e8e3e"/>
+  <rect x="48" y="52" width="32" height="10" rx="5" fill="#f9ab00"/>
+  <rect x="48" y="68" width="32" height="10" rx="5" fill="#d93025"/>
+</svg>
