@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Bookmark Rules",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Rules for how bookmarks open: in a named, coloured tab group, a new tab or a new window. Grouped bookmarks group the rest of their site too.",
   "minimum_chrome_version": "114",
   "permissions": [

@@ -229,6 +229,18 @@ export function planAction({ rule, transitionType, transitionQualifiers = [], is
   return 'none';
 }
 
+// Navigations the user started themselves. Redirects, form posts (sign-in pages),
+// reloads and back/forward are left out so a login round trip never pulls a tab out.
+const LEAVE_TRANSITIONS = new Set(['link', 'typed', 'auto_bookmark', 'generated', 'keyword']);
+const NOT_USER_STARTED = ['server_redirect', 'client_redirect', 'forward_back'];
+
+/** Should a tab already in one of our groups leave it after this navigation? */
+export function planLeave({ rule, transitionType, transitionQualifiers = [] }) {
+  if (rule?.action === 'group' && rule.groupId) return false;
+  if (!LEAVE_TRANSITIONS.has(transitionType)) return false;
+  return !transitionQualifiers.some((q) => NOT_USER_STARTED.includes(q));
+}
+
 /** A tab that was showing nothing worth keeping before this navigation. */
 export function isBlankUrl(url) {
   return !url || /^(about:blank|chrome:\/\/newtab|chrome:\/\/new-tab-page|chrome-search:\/\/)/.test(url);

@@ -12,6 +12,7 @@ import {
   titleMatchesGroup,
   describeRule,
   planAction,
+  planLeave,
   isBlankUrl,
 } from '../src/rules.js';
 
@@ -253,4 +254,23 @@ test('titleMatchesGroup finds a tab group whatever emoji its title starts with',
   assert.ok(titleMatchesGroup('🔥 Work', { name: '🔥 Work' }), 'emoji typed into the name itself');
   assert.ok(!titleMatchesGroup('Workshop', group));
   assert.ok(!titleMatchesGroup('1 Work', group), 'digits are not emoji');
+});
+
+test('planLeave: a tab leaves its group when it goes somewhere with no group rule', () => {
+  for (const transitionType of ['link', 'typed', 'auto_bookmark', 'generated', 'keyword']) {
+    assert.equal(planLeave({ rule: null, transitionType }), true, transitionType);
+  }
+  assert.equal(planLeave({ rule: { action: 'none' }, transitionType: 'auto_bookmark' }), true);
+  assert.equal(planLeave({ rule: { action: 'window' }, transitionType: 'link' }), true);
+  assert.equal(planLeave({ rule: { action: 'group' }, transitionType: 'link' }), true, 'group rule with its group deleted');
+});
+
+test('planLeave: stays put for group rules, redirects, reloads, back/forward and form posts', () => {
+  assert.equal(planLeave({ rule: { action: 'group', groupId: 'g' }, transitionType: 'link' }), false);
+  assert.equal(planLeave({ rule: null, transitionType: 'reload' }), false);
+  assert.equal(planLeave({ rule: null, transitionType: 'form_submit' }), false);
+  assert.equal(planLeave({ rule: null, transitionType: 'auto_toplevel' }), false);
+  for (const q of ['server_redirect', 'client_redirect', 'forward_back']) {
+    assert.equal(planLeave({ rule: null, transitionType: 'link', transitionQualifiers: [q] }), false, q);
+  }
 });
