@@ -65,9 +65,18 @@ globalThis.chrome = {
       calls.push(['tabs.group', { tabIds, groupId }]);
       return id;
     },
+    ungroup: async (tabIds) => {
+      for (const id of [tabIds].flat()) fake.tabs.get(id).groupId = -1;
+      calls.push(['tabs.ungroup', tabIds]);
+    },
     onRemoved: event(),
   },
   tabGroups: {
+    get: async (id) => {
+      const group = fake.groups.find((g) => g.id === id);
+      if (!group) throw new Error('No group');
+      return { ...group };
+    },
     query: async ({ windowId }) => fake.groups.filter((g) => g.windowId === windowId).map((g) => ({ ...g })),
     update: async (id, props) => { Object.assign(fake.groups.find((g) => g.id === id), props); calls.push(['tabGroups.update', id, props]); },
   },
@@ -191,4 +200,43 @@ test('adding an emoji later renames the open tab group instead of starting a sec
   assert.equal(fake.groups.length, 1);
   assert.equal(fake.groups[0].title, '🧪 Dev Apps');
   assert.equal(fake.tabs.get(2).groupId, fake.groups[0].id);
+});
+
+test('a grouped tab that moves to a site with no group rule leaves the group', async () => {
+  await navigate(1, 'https://dev.tracker.example.com/');
+  calls.length = 0;
+  await navigate(1, 'https://news.example.com/', { transitionType: 'link' });
+  assert.deepEqual(calls, [['tabs.ungroup', 1]]);
+  assert.equal(fake.tabs.get(1).groupId, -1);
+});
+
+test('a grouped tab that opens a bookmark with no rule leaves the group', async () => {
+  await navigate(1, 'https://dev.tracker.example.com/');
+  await navigate(1, 'https://qa.tracker.example.com/');
+  assert.equal(fake.tabs.get(1).groupId, -1);
+});
+
+test('redirects, form posts and back/forward keep a tab in its group (sign-in flows)', async () => {
+  await navigate(1, 'https://dev.tracker.example.com/');
+  const groupId = fake.tabs.get(1).groupId;
+  await navigate(1, 'https://login.example.com/authorize', { transitionType: 'link', transitionQualifiers: ['server_redirect'] });
+  await navigate(1, 'https://login.example.com/mfa', { transitionType: 'form_submit' });
+  await navigate(1, 'https://news.example.com/', { transitionType: 'link', transitionQualifiers: ['forward_back'] });
+  assert.equal(fake.tabs.get(1).groupId, groupId);
+});
+
+test('a tab in a group you made yourself is never ungrouped', async () => {
+  fake.groups.push({ id: 50, windowId: 7, title: 'Research', color: 'blue' });
+  fake.tabs.get(1).groupId = 50;
+  await navigate(1, 'https://news.example.com/', { transitionType: 'link' });
+  assert.equal(fake.tabs.get(1).groupId, 50);
+  assert.equal(calls.length, 0);
+});
+
+test('a grouped tab that clicks a "new window" bookmark keeps its group', async () => {
+  await navigate(1, 'https://dev.tracker.example.com/');
+  calls.length = 0;
+  await navigate(1, 'https://reports.example.com/');
+  assert.deepEqual(calls.map((c) => c[0]), ['windows.create', 'tabs.goBack']);
+  assert.notEqual(fake.tabs.get(1).groupId, -1);
 });

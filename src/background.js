@@ -3,7 +3,7 @@
 // Chrome gives extensions no "bookmark clicked" event and no way to change how the
 // native bookmark bar opens links, so we react right after the navigation commits.
 
-import { buildIndex, deriveBookmarkSites, resolveRule, planAction, isBlankUrl, groupTitle, titleMatchesGroup } from './rules.js';
+import { buildIndex, deriveBookmarkSites, resolveRule, planAction, planLeave, isBlankUrl, groupTitle, titleMatchesGroup } from './rules.js';
 
 const REQUEST_TTL_MS = 60_000;
 
@@ -112,19 +112,24 @@ async function handleCommit(d) {
       break;
     }
   }
-  if (!match) return;
-
   const tab = await chrome.tabs.get(d.tabId).catch(() => null);
   if (!tab) return;
+
   const windowTabs = await chrome.tabs.query({ windowId: tab.windowId });
 
   const plan = planAction({
-    rule: match.rule,
+    rule: match?.rule,
     transitionType: d.transitionType,
     transitionQualifiers: d.transitionQualifiers,
     isFreshTab: isBlankUrl(previousUrl),
     windowTabCount: windowTabs.length,
   });
+
+  // A tab that reopens its link elsewhere goes back, so it keeps its group.
+  if (plan === 'none' && planLeave({ rule: match?.rule, transitionType: d.transitionType, transitionQualifiers: d.transitionQualifiers })) {
+    await leaveOurGroup(tab, state.groups);
+    return;
+  }
 
   switch (plan) {
     case 'group': {
@@ -198,6 +203,20 @@ function addToGroup(tabId, group) {
       }
       const groupId = await chrome.tabs.group({ tabIds: tab.id, createProperties: { windowId: tab.windowId } });
       await chrome.tabGroups.update(groupId, { title, color: group.color });
+    }),
+  );
+}
+
+/** Take a tab out of its group, but only a group this extension manages, never one made by hand. */
+function leaveOurGroup(tab, groups) {
+  if (tab.groupId === undefined || tab.groupId < 0) return;
+  return serialise(() =>
+    withRetry(async () => {
+      const current = await chrome.tabs.get(tab.id).catch(() => null);
+      if (!current || current.groupId !== tab.groupId) return;
+      const tabGroup = await chrome.tabGroups.get(current.groupId).catch(() => null);
+      if (!tabGroup || !groups.some((g) => titleMatchesGroup(tabGroup.title, g))) return;
+      await chrome.tabs.ungroup(current.id);
     }),
   );
 }

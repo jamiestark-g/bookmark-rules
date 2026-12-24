@@ -2,7 +2,7 @@
 
 # Bookmark Rules (Chrome extension)
 
-**Status:** v0.5 works in Chrome with the bookmark bar. It sends bookmarks into named, coloured tab groups (with an optional emoji), a new tab or a new window. Pages on a grouped bookmark's site join the same group.
+**Status:** v0.6 works in Chrome with the bookmark bar. It sends bookmarks into named, coloured tab groups (with an optional emoji), a new tab or a new window. Pages on a grouped bookmark's site join the same group, and a tab that moves to a page with no group rule leaves it.
 
 **Next action:** load it in Chrome (about 2 min, below).
 
@@ -88,7 +88,8 @@ Which rule wins, first match:
 - **"New tab" and "New window" load the page twice:** once in the original tab, then again in the new one, before the original tab goes back.
 - **Rules stay on this computer.** Bookmark IDs differ on each machine, so rules are saved locally (`chrome.storage.local`). Use **Download all** and **Import file…** to move them.
 - **Groups belong to one window.** With two windows open, each gets its own copy of a group.
-- **A tab stays in its group when it moves to a page with no rule.** It only moves when it reaches a page that has a rule.
+- **A tab leaves its group only when you move it yourself:** a link, a typed address, a search or a bookmark. Redirects, form posts, reloads and back/forward keep it in place, so sign-in pages don't pull it out. A sign-in that starts with you clicking a link can briefly take it out; it rejoins when the site loads.
+- **Groups you make by hand are left alone.** Only groups named in **Group manager** ever lose a tab.
 
 ## Development
 
@@ -104,5 +105,4 @@ npm test
 
 ## Later
 
-- An option to take a tab out of its group when it moves to a page that doesn't match the group's rules.
 - A coloured banner on matching pages, so the group shows inside the page as well as in the tab strip.
